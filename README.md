@@ -32,4 +32,5 @@ Greedy picks $T_1$ (3 new), then $T_3$ (3 new), then $T_5$ for the leftover G â€
   comparison â€” see [docs/benchmarks.md](docs/benchmarks.md) for details.
 * `py-setcover`: Python bindings (`setcovering`) for the Rust crates, using Narwhals to stay
   dataframe-agnostic.
-* `RcppGreedySetCover`: R package using C++.
+* `r-setcover`: R bindings (`setcovering`) for `setcover-core` via `extendr`.
+* `RcppGreedySetCover`: Legacy R package using C++.

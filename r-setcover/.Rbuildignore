@@ -1,0 +1,6 @@
+^\.Rproj\.user$
+^.*\.Rproj$
+^src/rust/target$
+^src/\.cargo$
+^README\.Rmd$
+^\.DS_Store$

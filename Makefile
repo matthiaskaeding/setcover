@@ -1,4 +1,4 @@
-.PHONY: venv ctest reqs pytest test pyinstall pyinstall-rel rsyn pydebug clean pylint \
+.PHONY: venv ctest reqs pytest rtest rcheck parity test pyinstall pyinstall-rel rsyn pydebug clean pylint \
 	prep-bench bench bench_alot pytime rtime time help
 
 # Defaults for benchmark parameters (override on command line)
@@ -10,6 +10,9 @@ SEED ?= 333
 help:
 	@echo "Common targets:"
 	@echo "  make test            # Run Rust + Python tests"
+	@echo "  make rtest           # Run r-setcover testthat suite"
+	@echo "  make rcheck          # Stage tarball and run R CMD check on r-setcover"
+	@echo "  make parity          # Verify identical results across Python, R Rust, and Rcpp"
 	@echo "  make pyinstall       # Dev install Python extension"
 	@echo "  make pyinstall-rel   # Release-mode dev install"
 	@echo "  make pylint          # Format + lint Python"
@@ -33,6 +36,15 @@ reqs:
 # Rust source and the suite tests the wrong binary. See AGENTS.md.
 pytest:
 	cd py-setcover && uv run --reinstall-package setcovering pytest
+
+rtest:
+	Rscript -e 'devtools::test("r-setcover")'
+
+rcheck:
+	bash scripts/check_r_setcover.sh
+
+parity:
+	cd py-setcover && uv run --reinstall-package setcovering pytest -v ../tests/test_cross_backend_parity.py
 
 test: ctest pytest
 
@@ -68,8 +80,8 @@ clean:
 RUFF ?= ruff@0.16.0
 
 pylint:
-	uv tool run $(RUFF) format py-setcover
-	uv tool run $(RUFF) check --fix py-setcover
+	uv tool run $(RUFF) format py-setcover tests
+	uv tool run $(RUFF) check --fix py-setcover tests
 
 prep-bench:
 	@echo "Creating simulation data with:"

@@ -1,0 +1,15 @@
+[package]
+name = "setcovering"
+version = "0.1.0"
+edition = "2021"
+
+# Standalone workspace so root `cargo test --workspace` does not require libR.
+[workspace]
+
+[lib]
+crate-type = ["staticlib"]
+name = "setcovering"
+
+[dependencies]
+extendr-api = "0.8"
+setcover-core = { path = "../../../crates/setcover-core" }
