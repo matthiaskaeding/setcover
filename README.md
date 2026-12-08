@@ -8,7 +8,7 @@ High performance implementation of set-cover algorithms.
 
 **Output:** a smallest subfamily $\mathcal{C} \subseteq \mathcal{S}$ with $\bigcup_{S \in \mathcal{C}} S = U$.
 
-**Complexity:** NP-hard. Greedily taking the set that covers the most still-uncovered elements gives a $\ln n + 1$ approximation, essentially the best possible.
+**Complexity:** NP-hard. Greedily taking the set that covers the most still-uncovered elements (or minimizing `weight / gain` when sets have non-negative weights, Chvátal's heuristic) gives an $H_n \le \ln n + 1$ approximation, essentially the best possible.
 
 ### Example: cell towers over neighborhoods
 

@@ -4,7 +4,14 @@
 \alias{setcover}
 \title{Greedy Set Cover}
 \usage{
-setcover(x, set_col = 1L, el_col = 2L, output = c("sets", "pairs"))
+setcover(
+  x,
+  set_col = 1L,
+  el_col = 2L,
+  output = c("sets", "pairs"),
+  weight_col = NULL,
+  weights = NULL
+)
 }
 \arguments{
 \item{x}{A `data.frame`/`data.table` in long format with one column of set
@@ -19,9 +26,20 @@ mapping set labels to vectors of elements.}
 
 \item{output}{Return shape: `"sets"` (default) returns one row per chosen
 set with columns `set`, `step` (1-based selection order), `n_new`
-(marginal gain), and `n_cum` (running total). `"pairs"` returns one row
+(marginal gain), and `n_cum` (running total); when weighted, also includes
+`weight` and `weight_cum` (cumulative cost). `"pairs"` returns one row
 per unique element with columns `set` and `element`, partitioned by
 whichever chosen set covered each element first.}
+
+\item{weight_col}{Optional column holding non-negative finite set weights,
+by name or 1-based position (data.frame input only). Rows with `NA` in
+`weight_col` are ignored; conflicting weights for the same set raise an
+error. Mutually exclusive with `weights`.}
+
+\item{weights}{Optional numeric vector of non-negative finite set weights.
+Must be a named vector matching set labels for `data.frame` input; for
+`list` input, may be either a named vector matching `names(x)` or an
+unnamed vector of length `length(x)`. Mutually exclusive with `weight_col`.}
 }
 \value{
 A `data.table`.
@@ -29,12 +47,15 @@ A `data.table`.
 \description{
 High-performance greedy set cover solver backed by Rust (`setcover-core`).
 Accepts either a long-form `data.frame`/`data.table` or a named `list` of
-element vectors.
+element vectors, with optional per-set weights for Chvátal's weighted greedy
+algorithm.
 }
 \details{
-Results come back in greedy selection order, highest-gain set first, so any
-prefix is itself a good partial cover: take the first `k` rows for the `k`
-sets that cover the most.
+Results come back in greedy selection order, so any prefix is itself a good
+partial cover: take the first `k` rows for the best `k`-set prefix. When
+weights are supplied, each step picks the unused set with positive marginal
+gain minimizing `weight / gain` (zero-weight sets with positive gain are
+preferred first, breaking ties by largest gain then lowest set label).
 }
 \examples{
 df <- data.frame(
@@ -44,4 +65,13 @@ df <- data.frame(
 setcover(df)
 setcover(df, output = "pairs")
 setcover(list(A = c(1L, 2L), B = 2L, C = 3L))
+
+# Weighted set cover
+wdf <- data.frame(
+  set = c("A", "A", "A", "B", "B", "C"),
+  element = c(1L, 2L, 3L, 1L, 2L, 3L),
+  cost = c(10, 10, 10, 2, 2, 2)
+)
+setcover(wdf, weight_col = "cost")
+setcover(list(A = 1:3, B = 1:2, C = 3L), weights = c(A = 10, B = 2, C = 2))
 }

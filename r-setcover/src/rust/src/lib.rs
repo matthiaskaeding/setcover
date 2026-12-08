@@ -1,5 +1,8 @@
 use extendr_api::prelude::*;
-use setcover_core::{greedy_set_cover_dense, greedy_set_cover_dense_with_owner};
+use setcover_core::{
+    greedy_set_cover_dense, greedy_set_cover_dense_weighted,
+    greedy_set_cover_dense_weighted_with_owner, greedy_set_cover_dense_with_owner,
+};
 
 /// Group flat 0-based `(set_id, element_id)` slices into dense `Vec<Vec<usize>>`.
 fn build_dense_sets(
@@ -84,8 +87,57 @@ fn greedy_set_cover_dense_with_owner_r(
     Ok(list!(set = chosen, n_new = gains, owner = owners))
 }
 
+/// Run dense weighted greedy set cover and return 1-based set indices,
+/// marginal gains, and chosen set weights.
+#[extendr]
+fn greedy_set_cover_dense_weighted_r(
+    set_ids: &[i32],
+    el_ids: &[i32],
+    weights: &[f64],
+    n_sets: i32,
+    universe_size: i32,
+) -> extendr_api::Result<List> {
+    let (u, sets) = build_dense_sets(set_ids, el_ids, n_sets, universe_size)?;
+    let picks = greedy_set_cover_dense_weighted(u, &sets, weights)
+        .map_err(|e| Error::Other(e.to_string()))?;
+
+    let chosen: Vec<i32> = picks.iter().map(|p| (p.set + 1) as i32).collect();
+    let gains: Vec<i32> = picks.iter().map(|p| p.n_new as i32).collect();
+    let chosen_weights: Vec<f64> = picks.iter().map(|p| p.weight).collect();
+
+    Ok(list!(set = chosen, n_new = gains, weight = chosen_weights))
+}
+
+/// Run dense weighted greedy set cover and also return 1-based owner set index per element.
+#[extendr]
+fn greedy_set_cover_dense_weighted_with_owner_r(
+    set_ids: &[i32],
+    el_ids: &[i32],
+    weights: &[f64],
+    n_sets: i32,
+    universe_size: i32,
+) -> extendr_api::Result<List> {
+    let (u, sets) = build_dense_sets(set_ids, el_ids, n_sets, universe_size)?;
+    let (picks, owner) = greedy_set_cover_dense_weighted_with_owner(u, &sets, weights)
+        .map_err(|e| Error::Other(e.to_string()))?;
+
+    let chosen: Vec<i32> = picks.iter().map(|p| (p.set + 1) as i32).collect();
+    let gains: Vec<i32> = picks.iter().map(|p| p.n_new as i32).collect();
+    let chosen_weights: Vec<f64> = picks.iter().map(|p| p.weight).collect();
+    let owners: Vec<i32> = owner.into_iter().map(|o| (o + 1) as i32).collect();
+
+    Ok(list!(
+        set = chosen,
+        n_new = gains,
+        weight = chosen_weights,
+        owner = owners
+    ))
+}
+
 extendr_module! {
     mod setcovering;
     fn greedy_set_cover_dense_r;
     fn greedy_set_cover_dense_with_owner_r;
+    fn greedy_set_cover_dense_weighted_r;
+    fn greedy_set_cover_dense_weighted_with_owner_r;
 }
