@@ -95,6 +95,35 @@ setcover(sets)
 `Step` is a `NamedTuple`, so results stay tuple-like and sliceable —
 `result[:10]` is the ten highest-gain sets.
 
+## Weighted set cover
+
+Pass `weight_col` (DataFrame column) or `weights` (mapping from set label to
+non-negative finite cost) to run Chvátal's greedy heuristic, minimizing
+`weight / n_new` at each step:
+
+```python
+df = pd.DataFrame(
+    {
+        "set": ["A", "A", "A", "B", "B", "C"],
+        "element": [1, 2, 3, 1, 2, 3],
+        "cost": [10.0, 10.0, 10.0, 2.0, 2.0, 2.0],
+    }
+)
+
+setcover(df, "set", "element", weight_col="cost")
+#   set  step  n_new  n_cum  weight  weight_cum
+# 0   B     0      2      2     2.0         2.0
+# 1   C     1      1      3     2.0         4.0
+
+setcover({"A": [1, 2, 3], "B": [1, 2], "C": [3]}, weights={"A": 10, "B": 2, "C": 2})
+# [WeightedStep(set='B', step=0, n_new=2, n_cum=2, weight=2.0, weight_cum=2.0),
+#  WeightedStep(set='C', step=1, n_new=1, n_cum=3, weight=2.0, weight_cum=4.0)]
+```
+
+Zero-weight sets with positive gain are picked first (ties broken by largest
+gain, then lowest set label). Conflicting weights for the same set raise
+`ValueError`.
+
 Notes
 - Duplicate elements within a set are ignored for correctness and speed.
 - When using DataFrames, pass column names via `set_col` and `el_col`.

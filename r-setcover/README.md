@@ -25,4 +25,18 @@ setcover(df, output = "pairs")
 
 # Named list input
 setcover(list(A = c(1L, 2L), B = 2L, C = 3L))
+
+# Weighted set cover (Chvátal's heuristic: minimize weight / n_new)
+wdf <- data.frame(
+  set = c("A", "A", "A", "B", "B", "C"),
+  element = c(1L, 2L, 3L, 1L, 2L, 3L),
+  cost = c(10, 10, 10, 2, 2, 2)
+)
+setcover(wdf, weight_col = "cost")
+#       set  step n_new n_cum weight weight_cum
+#    <char> <int> <int> <int>  <num>      <num>
+# 1:      B     1     2     2      2          2
+# 2:      C     2     1     3      2          4
+
+setcover(list(A = 1:3, B = 1:2, C = 3L), weights = c(A = 10, B = 2, C = 2))
 ```

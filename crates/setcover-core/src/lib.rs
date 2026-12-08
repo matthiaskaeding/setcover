@@ -1,10 +1,14 @@
 mod dense;
 mod mapping;
 
-pub use dense::{greedy_set_cover_dense, greedy_set_cover_dense_with_owner};
+pub use dense::{
+    greedy_set_cover_dense, greedy_set_cover_dense_weighted,
+    greedy_set_cover_dense_weighted_with_owner, greedy_set_cover_dense_with_owner,
+};
 pub use mapping::compress_universe;
 
 use std::collections::HashMap;
+use std::fmt;
 use std::hash::Hash;
 
 /// One greedy selection, in the order the solver made it.
@@ -21,6 +25,52 @@ pub struct Pick {
     /// Elements newly covered by this pick.
     pub n_new: usize,
 }
+
+/// One weighted greedy selection, in the order the solver made it.
+///
+/// Carries the same selection index and marginal gain as [`Pick`], plus the
+/// chosen set's `weight` (normalized so `-0.0` is reported as `0.0`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WeightedPick {
+    /// Index of the chosen set in the caller's input.
+    pub set: usize,
+    /// Elements newly covered by this pick.
+    pub n_new: usize,
+    /// Weight (cost) of the chosen set.
+    pub weight: f64,
+}
+
+/// Errors returned by weighted set-cover solvers.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SetCoverError {
+    /// `weights.len()` does not match `sets.len()`.
+    WeightLengthMismatch { n_sets: usize, n_weights: usize },
+    /// A weight is negative or non-finite (`NaN`, `Inf`, `-Inf`).
+    InvalidWeight { index: usize, weight: f64 },
+    /// The input sets do not span the requested universe.
+    Uncoverable { remaining: usize },
+}
+
+impl fmt::Display for SetCoverError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SetCoverError::WeightLengthMismatch { n_sets, n_weights } => write!(
+                f,
+                "weights length ({n_weights}) must match number of sets ({n_sets})."
+            ),
+            SetCoverError::InvalidWeight { index, weight } => write!(
+                f,
+                "Invalid weight at index {index}: {weight} (weights must be finite and non-negative)."
+            ),
+            SetCoverError::Uncoverable { remaining } => write!(
+                f,
+                "Unable to find a set cover for the provided dataset ({remaining} uncovered element(s) remaining)."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for SetCoverError {}
 
 /// Greedy set cover over a map of user-identified sets.
 ///
@@ -71,13 +121,33 @@ where
 pub fn greedy_set_cover_dense_generic<T: Eq + Hash + Clone>(sets: &[Vec<T>]) -> Vec<Pick> {
     let (dense_sets, universe) = mapping::compress_universe(sets);
 
-    let run = dense::greedy_picks(universe.len(), &dense_sets, false);
+    let run = dense::greedy_picks(universe.len(), &dense_sets, None, false);
     debug_assert_eq!(
         run.remaining, 0,
         "a universe derived from the input sets is always fully covered"
     );
 
     run.picks
+}
+
+/// Weighted greedy set cover (Chvátal's heuristic) for arbitrary element types.
+///
+/// Compresses the universe to dense integers, validates `weights`, runs the
+/// dense weighted solver, and returns the picks in selection order.
+pub fn greedy_set_cover_dense_weighted_generic<T: Eq + Hash + Clone>(
+    sets: &[Vec<T>],
+    weights: &[f64],
+) -> Result<Vec<WeightedPick>, SetCoverError> {
+    dense::validate_weights(sets.len(), weights)?;
+    let (dense_sets, universe) = mapping::compress_universe(sets);
+
+    let run = dense::greedy_picks(universe.len(), &dense_sets, Some(weights), false);
+    debug_assert_eq!(
+        run.remaining, 0,
+        "a universe derived from the input sets is always fully covered"
+    );
+
+    Ok(dense::to_weighted_picks(run.picks, weights))
 }
 
 #[cfg(test)]
@@ -326,6 +396,203 @@ mod tests {
 
         for sets in &cases {
             assert_matches_oracle(sets);
+        }
+    }
+
+    /// Independent textbook weighted greedy oracle (Chvátal's heuristic).
+    fn greedy_set_cover_weighted_textbook<T: Eq + Hash + Clone>(
+        sets: &[Vec<T>],
+        weights: &[f64],
+    ) -> Vec<WeightedPick> {
+        let mut uncovered: HashSet<T> = sets.iter().flatten().cloned().collect();
+        let mut chosen = Vec::new();
+        let mut used = vec![false; sets.len()];
+
+        while !uncovered.is_empty() {
+            let mut best_idx: Option<usize> = None;
+            let mut best_gain = 0usize;
+            let mut best_weight = 0.0f64;
+
+            for (idx, set) in sets.iter().enumerate() {
+                if used[idx] {
+                    continue;
+                }
+                let gain = set.iter().filter(|e| uncovered.contains(*e)).count();
+                if gain == 0 {
+                    continue;
+                }
+                let w = weights[idx];
+                let better = match best_idx {
+                    None => true,
+                    Some(_) if w == 0.0 && best_weight == 0.0 => gain > best_gain,
+                    Some(_) => {
+                        let lhs = w * (best_gain as f64);
+                        let rhs = best_weight * (gain as f64);
+                        if lhs.is_finite() && rhs.is_finite() {
+                            lhs < rhs
+                        } else {
+                            (w / (gain as f64)) < (best_weight / (best_gain as f64))
+                        }
+                    }
+                };
+                if better {
+                    best_idx = Some(idx);
+                    best_gain = gain;
+                    best_weight = w;
+                }
+            }
+
+            let idx = match best_idx {
+                Some(i) => i,
+                None => break,
+            };
+
+            used[idx] = true;
+            let mut n_new = 0usize;
+            for element in &sets[idx] {
+                if uncovered.remove(element) {
+                    n_new += 1;
+                }
+            }
+
+            let weight = if weights[idx] == 0.0 {
+                0.0
+            } else {
+                weights[idx]
+            };
+            chosen.push(WeightedPick {
+                set: idx,
+                n_new,
+                weight,
+            });
+        }
+
+        chosen
+    }
+
+    fn assert_matches_weighted_oracle<T: Eq + Hash + Clone + std::fmt::Debug>(
+        sets: &[Vec<T>],
+        weights: &[f64],
+    ) {
+        let got = greedy_set_cover_dense_weighted_generic(sets, weights).unwrap();
+        let expected = greedy_set_cover_weighted_textbook(sets, weights);
+        assert_eq!(
+            got, expected,
+            "weighted dense solver disagreed with the textbook oracle"
+        );
+    }
+
+    #[test]
+    fn test_weighted_unit_weights_match_unweighted_exact() {
+        let cases: Vec<Vec<Vec<i32>>> = vec![
+            vec![vec![1, 2, 3], vec![1, 2], vec![2]],
+            vec![vec![1, 2, 3], vec![], vec![3, 4, 5]],
+            vec![vec![10, 20], vec![10, 20, 30], vec![40, 50]],
+            vec![
+                vec![1, 2, 3, 4, 5, 6],
+                vec![1, 2, 7],
+                vec![3, 4, 8],
+                vec![7, 8, 9, 10],
+            ],
+        ];
+
+        for sets in &cases {
+            let unweighted = greedy_set_cover_dense_generic(sets);
+            let ones = vec![1.0; sets.len()];
+            let weighted = greedy_set_cover_dense_weighted_generic(sets, &ones).unwrap();
+
+            assert_eq!(weighted.len(), unweighted.len());
+            for (u, w) in unweighted.iter().zip(weighted.iter()) {
+                assert_eq!(w.set, u.set);
+                assert_eq!(w.n_new, u.n_new);
+                assert_eq!(w.weight, 1.0);
+            }
+        }
+    }
+
+    #[test]
+    fn test_weighted_equal_ratio_ties_break_by_lower_index() {
+        // Set 0: gain 2, weight 2.0 (cost/el = 1.0)
+        // Set 1: gain 3, weight 3.0 (cost/el = 1.0)
+        // Exact tie -> Set 0 (lower index) must win first, then Set 1.
+        let sets = vec![vec![1, 2], vec![3, 4, 5]];
+        let weights = vec![2.0, 3.0];
+
+        let picks = greedy_set_cover_dense_weighted_generic(&sets, &weights).unwrap();
+        assert_eq!(
+            picks,
+            vec![
+                WeightedPick {
+                    set: 0,
+                    n_new: 2,
+                    weight: 2.0
+                },
+                WeightedPick {
+                    set: 1,
+                    n_new: 3,
+                    weight: 3.0
+                },
+            ]
+        );
+        assert_matches_weighted_oracle(&sets, &weights);
+    }
+
+    #[test]
+    fn test_weighted_matches_oracle_on_assorted_and_seeded_random_shapes() {
+        let fixed_cases: Vec<(Vec<Vec<i32>>, Vec<f64>)> = vec![
+            (
+                vec![vec![1, 2, 3], vec![1, 2], vec![3]],
+                vec![10.0, 2.0, 2.0],
+            ),
+            (
+                vec![vec![1, 2], vec![2, 3], vec![3, 4], vec![1, 4]],
+                vec![0.0, 1.5, 0.0, 3.0],
+            ),
+            (
+                vec![vec![1, 2, 3, 4], vec![1, 2], vec![3, 4]],
+                vec![5.0, 2.5, 2.5],
+            ),
+            (vec![vec![], vec![1], vec![1, 2]], vec![0.0, 0.0, 0.0]),
+            (vec![], vec![]),
+        ];
+
+        for (sets, weights) in &fixed_cases {
+            assert_matches_weighted_oracle(sets, weights);
+        }
+
+        // Deterministic LCG for reproducible random weighted instances (no extra crate).
+        let mut state: u64 = 0x5E7C_07E2_2026;
+        let mut next_u64 = || -> u64 {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            state
+        };
+
+        for _ in 0..30 {
+            let n_sets = (next_u64() % 14 + 3) as usize;
+            let n_els = (next_u64() % 20 + 4) as usize;
+            let mut sets = Vec::with_capacity(n_sets);
+            let mut weights = Vec::with_capacity(n_sets);
+            for _ in 0..n_sets {
+                let len = (next_u64() % 8) as usize;
+                let mut elems = Vec::with_capacity(len);
+                for _ in 0..len {
+                    let e = (next_u64() % n_els as u64) as i32;
+                    if !elems.contains(&e) {
+                        elems.push(e);
+                    }
+                }
+                sets.push(elems);
+                // Mix 0-weights, small integer weights, and fractional weights.
+                let w = match next_u64() % 10 {
+                    0 => 0.0,
+                    1..=5 => ((next_u64() % 10) + 1) as f64,
+                    _ => ((next_u64() % 100) + 1) as f64 / 10.0,
+                };
+                weights.push(w);
+            }
+            assert_matches_weighted_oracle(&sets, &weights);
         }
     }
 }
