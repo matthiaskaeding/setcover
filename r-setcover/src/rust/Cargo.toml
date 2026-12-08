@@ -11,5 +11,5 @@ crate-type = ["staticlib"]
 name = "setcovering"
 
 [dependencies]
-extendr-api = "0.8"
+extendr-api = "0.9"
 setcover-core = { path = "../../../crates/setcover-core" }

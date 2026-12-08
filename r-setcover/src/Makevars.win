@@ -19,7 +19,7 @@ $(STATLIB):
 		rm -Rf ./rust/vendor && \
 		tar xf ./rust/vendor.tar.xz -C ./rust && \
 		cp ./rust/vendor-config.toml $(CARGOTMP)/config.toml && \
-		CARGO_HOME="$(CARGOTMP)" cargo build --target=$(TARGET) --lib --release --offline -j 2 --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR); \
+		MAKEFLAGS="" CARGO_HOME="$(CARGOTMP)" cargo build --target=$(TARGET) --lib --release --offline -j 2 --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR); \
 	else \
 		cargo build --target=$(TARGET) --lib --release --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR); \
 	fi

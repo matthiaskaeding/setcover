@@ -7,7 +7,7 @@ fn build_dense_sets(
     el_ids: &[i32],
     n_sets: i32,
     universe_size: i32,
-) -> Result<(usize, Vec<Vec<usize>>)> {
+) -> extendr_api::Result<(usize, Vec<Vec<usize>>)> {
     if set_ids.len() != el_ids.len() {
         return Err(Error::Other(
             "set_ids and el_ids must have the same length.".into(),
@@ -52,7 +52,7 @@ fn greedy_set_cover_dense_r(
     el_ids: &[i32],
     n_sets: i32,
     universe_size: i32,
-) -> Result<List> {
+) -> extendr_api::Result<List> {
     let (u, sets) = build_dense_sets(set_ids, el_ids, n_sets, universe_size)?;
     let picks = greedy_set_cover_dense(u, &sets).ok_or_else(|| {
         Error::Other("Unable to find a set cover for the provided dataset.".into())
@@ -71,7 +71,7 @@ fn greedy_set_cover_dense_with_owner_r(
     el_ids: &[i32],
     n_sets: i32,
     universe_size: i32,
-) -> Result<List> {
+) -> extendr_api::Result<List> {
     let (u, sets) = build_dense_sets(set_ids, el_ids, n_sets, universe_size)?;
     let (picks, owner) = greedy_set_cover_dense_with_owner(u, &sets).ok_or_else(|| {
         Error::Other("Unable to find a set cover for the provided dataset.".into())
