@@ -5,7 +5,7 @@ from typing import Any, Literal, NamedTuple
 import narwhals as nw
 from narwhals.typing import IntoFrame
 
-from setcover._setcover_lib import (
+from setcovering._setcover_lib import (
     greedy_set_cover_dense_py,
     greedy_set_cover_dense_with_owner_py,
 )

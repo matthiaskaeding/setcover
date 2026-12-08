@@ -32,7 +32,7 @@ reqs:
 # version, so without it a warm cache serves an extension built from stale
 # Rust source and the suite tests the wrong binary. See AGENTS.md.
 pytest:
-	cd py-setcover && uv run --reinstall-package setcover pytest
+	cd py-setcover && uv run --reinstall-package setcovering pytest
 
 test: ctest pytest
 
@@ -54,7 +54,7 @@ rsyn:
 
 pydebug: pyinstall
 	uv run python -c "import sys; print(sys.path)"
-	uv run python -c "import setcover; print('Success!')"
+	uv run python -c "import setcovering; print('Success!')"
 
 clean:
 	rm -rf py-setcover/target/

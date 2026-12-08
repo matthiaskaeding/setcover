@@ -17,7 +17,7 @@ PY_PACKAGE_DIR = REPO_ROOT / "py-setcover"
 if str(PY_PACKAGE_DIR) not in sys.path:
     sys.path.insert(0, str(PY_PACKAGE_DIR))
 
-from setcover import setcover
+from setcovering import setcover
 
 
 def _series_to_list(series):

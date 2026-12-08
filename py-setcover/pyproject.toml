@@ -4,10 +4,10 @@ build-backend = "maturin"
 
 [tool.maturin]
 bindings = "pyo3"
-module-name = "setcover._setcover_lib"
+module-name = "setcovering._setcover_lib"
 
 [project]
-name = "setcover"
+name = "setcovering"
 version = "0.1.0"
 description = "A high-performance set cover algorithm implementation in Rust."
 readme = "README.md"
@@ -34,8 +34,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/matthias-kaeding/setcover"
-Repository = "https://github.com/matthias-kaeding/setcover"
+Homepage = "https://github.com/matthiaskaeding/rust_greedy_set_cover"
+Repository = "https://github.com/matthiaskaeding/rust_greedy_set_cover"
 
 [dependency-groups]
 dev = [

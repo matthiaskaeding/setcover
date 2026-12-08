@@ -9,14 +9,14 @@ Use the `make` targets to keep workflows reproducible: `make ctest` runs `cargo 
 ### Rebuild the extension after touching Rust
 **`uv run pytest` does not rebuild the Rust extension when Rust sources change.** uv keys its cached wheel on the package version, so as long as `py-setcover/pyproject.toml` still says `0.1.0`, edits under `crates/setcover-core/src` or `py-setcover/src` go undetected and the suite silently runs against a stale binary. The failure mode is nasty in both directions: tests blow up against an old ABI, or worse, they pass while testing code you did not write.
 
-Always run the Python suite as `uv run --reinstall-package setcover pytest` (what `make pytest` and the CI workflow both do). A cold `uv run pytest` in a fresh checkout is fine — the hazard is only on a warm cache, which is exactly what CI restores between runs and what you have locally after the first run.
+Always run the Python suite as `uv run --reinstall-package setcovering pytest` (what `make pytest` and the CI workflow both do). A cold `uv run pytest` in a fresh checkout is fine — the hazard is only on a warm cache, which is exactly what CI restores between runs and what you have locally after the first run.
 
 # Writing style
 
 When updating any README.md are any other documentation write concisely.
 
 ## Coding Style & Naming Conventions
-Rust code should remain `cargo fmt` clean with 4-space indentation, idiomatic `snake_case` symbols, and early returns for impossible states. Python follows `ruff format` defaults, also 4 spaces, with modules and functions in `snake_case` and classes in `CamelCase`. Run `make pylint` (which wraps `ruff format` and `ruff check --fix`) before submitting; do not hand-edit generated bindings in `py-setcover/setcover`. ruff is pinned to an exact version in both the Makefile and `.github/workflows/ci.yml` — it changes its default rule set between minor releases, so an unpinned `uv tool run ruff` lints differently locally than in CI. Bump the two in step.
+Rust code should remain `cargo fmt` clean with 4-space indentation, idiomatic `snake_case` symbols, and early returns for impossible states. Python follows `ruff format` defaults, also 4 spaces, with modules and functions in `snake_case` and classes in `CamelCase`. Run `make pylint` (which wraps `ruff format` and `ruff check --fix`) before submitting; do not hand-edit generated bindings in `py-setcover/setcovering`. ruff is pinned to an exact version in both the Makefile and `.github/workflows/ci.yml` — it changes its default rule set between minor releases, so an unpinned `uv tool run ruff` lints differently locally than in CI. Bump the two in step.
 
 ## Testing Guidelines
 Prefer narrow, deterministic tests: Rust unit tests colocated next to the implementation in `crates/setcover-core/src`, and Python tests named `test_*.py` inside `py-setcover/tests`. Add regression fixtures whenever covering new benchmark scenarios. Execute `make test` before opening a PR; when touching both languages, include evidence that `cargo test` and `uv run pytest` both pass.

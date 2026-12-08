@@ -30,6 +30,6 @@ Greedy picks $T_1$ (3 new), then $T_3$ (3 new), then $T_5$ for the leftover G �
 * `crates/setcover-core`: Rust implementation of the greedy algorithm, roughly
   **5× faster** than `RcppGreedySetCover` 0.1.1 on CRAN. Not a perfect
   comparison — see [docs/benchmarks.md](docs/benchmarks.md) for details.
-* `py-setcover`: Python bindings for the Rust crates, using Narwhals to stay
+* `py-setcover`: Python bindings (`setcovering`) for the Rust crates, using Narwhals to stay
   dataframe-agnostic.
 * `RcppGreedySetCover`: R package using C++.

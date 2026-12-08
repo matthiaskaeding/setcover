@@ -1,12 +1,12 @@
-# Python bindings for setcover
+# setcovering
 
-`setcover` exposes the high-performance Rust solver from `setcover-core`
+`setcovering` exposes the high-performance Rust solver from `setcover-core`
 through a thin Python API that works with familiar DataFrame libraries.
 
 ## Installation
 
 ```bash
-pip install setcover
+pip install setcovering
 ```
 
 The wheel ships with the compiled Rust extension, so no separate toolchain is
@@ -20,7 +20,7 @@ Pass a table where one column identifies the set name and another identifies the
 
 ```python
 import pandas as pd
-from setcover import setcover
+from setcovering import setcover
 
 df = pd.DataFrame(
     {
@@ -80,7 +80,7 @@ elements. This is handy when your data isn't in tabular form, and it needs no
 DataFrame backend installed at all:
 
 ```python
-from setcover import setcover
+from setcovering import setcover
 
 sets = {"A": [1, 2], "B": [2], "C": [3]}
 

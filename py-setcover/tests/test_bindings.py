@@ -1,7 +1,7 @@
 import pandas as pd
 import polars as pl
 import pytest
-from setcover import Step, map_to_ints, setcover
+from setcovering import Step, map_to_ints, setcover
 
 
 def test_map_to_ints_dense_ids_with_pandas():
