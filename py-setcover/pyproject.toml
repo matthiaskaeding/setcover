@@ -34,8 +34,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/matthiaskaeding/rust_greedy_set_cover"
-Repository = "https://github.com/matthiaskaeding/rust_greedy_set_cover"
+Homepage = "https://github.com/matthiaskaeding/setcover"
+Repository = "https://github.com/matthiaskaeding/setcover"
 
 [dependency-groups]
 dev = [
