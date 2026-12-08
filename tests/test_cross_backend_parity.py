@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 from setcovering import setcover as py_setcover
 
@@ -26,6 +27,8 @@ R_RCPP_PKG = REPO_ROOT / "rcpp_greedy_set_cover"
 
 def _col(frame, name: str) -> list:
     series = frame[name]
+    if hasattr(series, "to_pylist"):
+        return series.to_pylist()
     if hasattr(series, "to_list"):
         return series.to_list()
     return series.tolist()
@@ -295,45 +298,56 @@ def parity_results():
     return fixtures, r_results
 
 
-def test_dataframe_parity_python_pandas_polars_and_r_rust(parity_results):
+def test_dataframe_parity_python_pandas_polars_pyarrow_and_r_rust(parity_results):
     fixtures, r_results = parity_results
 
     for name, case in fixtures["df_cases"].items():
-        # Build pandas and Polars frames with explicit dtypes for empty/null cases.
+        # Build pandas, Polars, and PyArrow frames with explicit dtypes for empty/null cases.
         if case["set_type"] == "int":
             s_pd = pd.Series(case["set"], dtype="Int64")
             s_pl = pl.Series("set", case["set"], dtype=pl.Int64)
+            s_pa = pa.array(case["set"], type=pa.int64())
         else:
             s_pd = pd.Series(case["set"], dtype="object")
             s_pl = pl.Series("set", case["set"], dtype=pl.String)
+            s_pa = pa.array(case["set"], type=pa.string())
 
         if case["el_type"] == "int":
             e_pd = pd.Series(case["element"], dtype="Int64")
             e_pl = pl.Series("element", case["element"], dtype=pl.Int64)
+            e_pa = pa.array(case["element"], type=pa.int64())
         else:
             e_pd = pd.Series(case["element"], dtype="object")
             e_pl = pl.Series("element", case["element"], dtype=pl.String)
+            e_pa = pa.array(case["element"], type=pa.string())
 
         pdf = pd.DataFrame({"set": s_pd, "element": e_pd})
         pldf = pl.DataFrame({"set": s_pl, "element": e_pl})
+        patbl = pa.table({"set": s_pa, "element": e_pa})
 
         py_pd_sets = py_setcover(pdf, "set", "element", output="sets")
         py_pl_sets = py_setcover(pldf, "set", "element", output="sets")
+        py_pa_sets = py_setcover(patbl, "set", "element", output="sets")
         py_pd_pairs = py_setcover(pdf, "set", "element", output="pairs")
         py_pl_pairs = py_setcover(pldf, "set", "element", output="pairs")
+        py_pa_pairs = py_setcover(patbl, "set", "element", output="pairs")
 
         r_entry = r_results["df_cases"][name]
         r_sets = r_entry["rust_sets"]
         r_dt_sets = r_entry["rust_dt_sets"]
         r_pairs = r_entry["rust_pairs"]
 
-        # 1. Python pandas == Python Polars
-        assert _col(py_pd_sets, "set") == _col(py_pl_sets, "set"), name
-        assert _col(py_pd_sets, "step") == _col(py_pl_sets, "step"), name
-        assert _col(py_pd_sets, "n_new") == _col(py_pl_sets, "n_new"), name
-        assert _col(py_pd_sets, "n_cum") == _col(py_pl_sets, "n_cum"), name
-        assert _col(py_pd_pairs, "set") == _col(py_pl_pairs, "set"), name
-        assert _col(py_pd_pairs, "element") == _col(py_pl_pairs, "element"), name
+        # 1. Python pandas == Python Polars == Python PyArrow
+        for other_sets, other_pairs in (
+            (py_pl_sets, py_pl_pairs),
+            (py_pa_sets, py_pa_pairs),
+        ):
+            assert _col(py_pd_sets, "set") == _col(other_sets, "set"), name
+            assert _col(py_pd_sets, "step") == _col(other_sets, "step"), name
+            assert _col(py_pd_sets, "n_new") == _col(other_sets, "n_new"), name
+            assert _col(py_pd_sets, "n_cum") == _col(other_sets, "n_cum"), name
+            assert _col(py_pd_pairs, "set") == _col(other_pairs, "set"), name
+            assert _col(py_pd_pairs, "element") == _col(other_pairs, "element"), name
 
         # 2. R data.frame == R data.table
         assert r_sets == r_dt_sets, name
