@@ -15,7 +15,8 @@ required. For local development inside this repository, `make pyinstall` runs
 
 ## DataFrame-first API
 
-Accepts either pandas or Polars frames.
+Accepts any eager DataFrame supported by [Narwhals](https://narwhals-dev.github.io/narwhals/)
+(tested with pandas, Polars, and PyArrow; also compatible with Modin and cuDF).
 Pass a table where one column identifies the set name and another identifies the covered elements:
 
 ```python
@@ -47,9 +48,12 @@ The first `k` rows are the `k` sets that cover the most.
 
 `n_new` is the marginal gain.
 
-The return type mirrors the backend you passed in (pandas `DataFrame` above,
-Polars `DataFrame` if you provide a `pl.DataFrame`). Missing values and
-duplicate `(set, element)` pairs are dropped before solving.
+The return type mirrors the backend you passed in (pandas `DataFrame`,
+Polars `DataFrame`, PyArrow `Table`, or `narwhals.DataFrame`). Missing values and
+duplicate `(set, element)` pairs are dropped before solving. Lazy frames
+(`polars.LazyFrame`, DuckDB relations, Ibis tables, Dask DataFrames) are not
+supported directly — materialize them to an eager frame first (e.g. `.collect()`,
+`.arrow()`, or `.compute()`).
 
 If you only want the labels, take the `set` column.
 

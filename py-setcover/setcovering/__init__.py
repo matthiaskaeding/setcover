@@ -3,7 +3,7 @@ from itertools import accumulate
 from typing import Any, Literal, NamedTuple
 
 import narwhals as nw
-from narwhals.typing import IntoFrame
+from narwhals.typing import IntoDataFrame
 
 from setcovering._setcover_lib import (
     greedy_set_cover_dense_py,
@@ -20,7 +20,23 @@ class Step(NamedTuple):
     n_cum: int
 
 
-def map_to_ints(df_native: IntoFrame, set_col: str, el_col: str) -> nw.DataFrame:
+def _as_eager_frame(data: Any) -> nw.DataFrame[Any]:
+    """Convert an eager Narwhals-compatible DataFrame, rejecting lazy frames clearly."""
+    frame = nw.from_native(data, pass_through=True)
+    if isinstance(frame, nw.DataFrame):
+        return frame
+    if isinstance(frame, nw.LazyFrame):
+        raise TypeError(
+            f"lazy {type(data).__name__} inputs are not supported; materialize "
+            "to an eager DataFrame first (e.g. .collect(), .to_arrow(), or .compute())"
+        )
+    raise TypeError(
+        "data must be an eager DataFrame supported by Narwhals; "
+        f"got {type(data).__name__}"
+    )
+
+
+def map_to_ints(df_native: IntoDataFrame, set_col: str, el_col: str) -> nw.DataFrame:
     """
     Map arbitrary set/element identifiers to contiguous integer IDs.
 
@@ -33,29 +49,44 @@ def map_to_ints(df_native: IntoFrame, set_col: str, el_col: str) -> nw.DataFrame
     Duplicates must go: the solver scores a candidate set by counting its
     elements, so a repeated pair would inflate that set's apparent gain.
     """
-    df = nw.from_native(df_native, eager_only=True)
+    df = _as_eager_frame(df_native)
     sets = nw.col(set_col)
     elements = nw.col(el_col)
 
-    def _dense_rank_expr(expr: nw.Expr):
+    cleaned = df.select(set_col, el_col).drop_nulls()
+    # Short-circuit empty frames before ranking: PyArrow's rank kernel rejects
+    # null-typed arrays (e.g. pa.table({"s": [], "e": []}) or all-null inputs).
+    if cleaned.shape[0] == 0:
+        return cleaned.select(
+            sets.alias("set"),
+            nw.lit(0, dtype=nw.Int64).alias("set_int"),
+            elements.alias("element"),
+            nw.lit(0, dtype=nw.Int64).alias("element_int"),
+        )
+
+    def _dense_rank_expr(col_name: str) -> nw.Expr:
+        expr = nw.col(col_name)
+        # PyArrow's compute rank kernel does not support dictionary-encoded
+        # (Categorical) arrays; decode to String for ranking while keeping the
+        # original label column intact.
+        if (
+            cleaned.implementation is nw.Implementation.PYARROW
+            and cleaned.schema[col_name] == nw.Categorical
+        ):
+            expr = expr.cast(nw.String)
         ranked = expr.rank(method="dense") - 1
         return ranked.cast(nw.Int64)
 
-    return (
-        df.select(set_col, el_col)
-        .drop_nulls()
-        .unique([set_col, el_col])
-        .select(
-            sets.alias("set"),
-            _dense_rank_expr(sets).alias("set_int"),
-            elements.alias("element"),
-            _dense_rank_expr(elements).alias("element_int"),
-        )
+    return cleaned.unique([set_col, el_col]).select(
+        sets.alias("set"),
+        _dense_rank_expr(set_col).alias("set_int"),
+        elements.alias("element"),
+        _dense_rank_expr(el_col).alias("element_int"),
     )
 
 
 def setcover(
-    data: IntoFrame | Mapping[Any, Iterable[Any]],
+    data: IntoDataFrame | Mapping[Any, Iterable[Any]],
     set_col: str | None = None,
     el_col: str | None = None,
     output: Literal["sets", "pairs"] = "sets",
@@ -63,8 +94,10 @@ def setcover(
     """
     Greedy set cover solver.
 
-    Accepts either a DataFrame-like (pandas/polars via Narwhals) with `set_col`
-    and `el_col`, or a mapping from set labels to iterables of elements. The
+    Accepts either an eager Narwhals-compatible DataFrame (e.g. pandas, Polars,
+    PyArrow) with `set_col` and `el_col`, or a mapping from set labels to
+    iterables of elements. Lazy frames (such as `polars.LazyFrame`, DuckDB
+    relations, Ibis tables, or Dask DataFrames) must be materialized first. The
     mapping path assumes no DataFrame backend is installed.
 
     Results come back in greedy selection order, highest-gain set first, so any
@@ -75,14 +108,14 @@ def setcover(
 
     - `"sets"` (default) — one row per chosen set, with `step`, `n_new` (that
       pick's marginal gain) and `n_cum` (the running total, which is where you
-      look to decide where to truncate). A native DataFrame in the input's
-      backend, or a list of `Step` named tuples from a mapping. Take the `set`
-      column if you only want the labels.
+      look to decide where to truncate). A DataFrame in the input's backend, or
+      a list of `Step` named tuples from a mapping. Take the `set` column if
+      you only want the labels.
     - `"pairs"` — the cover expanded to one row per element, columns `set` and
       `element`, matching what `RcppGreedySetCover`'s `greedySetCover()`
       returns. Each element appears exactly once, attributed to whichever
       chosen set reached it first, so it is a partition of the universe rather
-      than a join. A native DataFrame, or a list of tuples.
+      than a join. A DataFrame in the input's backend, or a list of tuples.
     """
     if output not in ("sets", "pairs"):
         raise ValueError(f"output must be 'sets' or 'pairs', got {output!r}")
@@ -111,14 +144,15 @@ def setcover(
                 f"set_col and el_col must name different columns, both are {set_col!r}"
             )
 
-        available = list(nw.from_native(data, eager_only=True).columns)
+        frame = _as_eager_frame(data)
+        available = list(frame.columns)
         absent = [c for c in (set_col, el_col) if c not in available]
         if absent:
             raise ValueError(
                 f"column(s) {absent} not found in data; available columns are {available}"
             )
 
-        df = map_to_ints(data, set_col, el_col).sort("set_int", "element_int")
+        df = map_to_ints(frame, set_col, el_col).sort("set_int", "element_int")
         dfl = (
             df.group_by("set", "set_int")
             .agg(nw.col("element_int").len().alias("n"))
@@ -149,6 +183,7 @@ def setcover(
         # dfl is sorted by set_int, and set_int is a dense rank, so row i of dfl
         # is the set the solver saw at index i.
         labels = dfl.get_column("set").to_list()
+        return_native = not isinstance(data, nw.DataFrame)
 
         if output == "pairs":
             # element_int is a dense rank, so sorting by it lines the labels up
@@ -163,13 +198,14 @@ def setcover(
             order = sorted(
                 range(universe_size), key=lambda e: (step_of_set[owner[e]], e)
             )
-            return nw.DataFrame.from_dict(
+            pairs = nw.DataFrame.from_dict(
                 {
                     "set": [labels[owner[e]] for e in order],
                     "element": [el_labels[e] for e in order],
                 },
                 backend=df.implementation,
-            ).to_native()
+            )
+            return pairs.to_native() if return_native else pairs
 
         n_new = [gain for _, gain in picks]
         solution = nw.DataFrame.from_dict(
@@ -179,14 +215,27 @@ def setcover(
                 "n_new": n_new,
                 "n_cum": list(accumulate(n_new)),
             },
+            schema={
+                "set": None,
+                "step": nw.Int64,
+                "n_new": nw.Int64,
+                "n_cum": nw.Int64,
+            },
             backend=df.implementation,
         )
-        return solution.to_native()
+        return solution.to_native() if return_native else solution
 
     # Mapping path (set_label -> iterable of elements)
     if not isinstance(data, Mapping):
-        # A DataFrame reaching here means the caller forgot the column names.
-        if hasattr(data, "columns"):
+        # Detect Narwhals-compatible frames via Narwhals itself so lazy frames
+        # don't emit PerformanceWarning on .columns and get a direct message.
+        frame = nw.from_native(data, pass_through=True)
+        if isinstance(frame, nw.LazyFrame):
+            raise TypeError(
+                f"lazy {type(data).__name__} inputs are not supported; materialize "
+                "to an eager DataFrame first and pass set_col and el_col"
+            )
+        if isinstance(frame, nw.DataFrame) or hasattr(data, "columns"):
             raise TypeError(
                 "data looks like a DataFrame; pass set_col and el_col to name "
                 "the set and element columns"

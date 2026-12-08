@@ -41,5 +41,6 @@ Repository = "https://github.com/matthiaskaeding/setcover"
 dev = [
     "pandas>=2.3.3",
     "polars>=1.35.2",
+    "pyarrow>=18.0.0",
     "pytest>=9.0.1",
 ]
