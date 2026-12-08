@@ -1,6 +1,8 @@
 ^\.Rproj\.user$
 ^.*\.Rproj$
 ^src/rust/target$
+^src/rust/vendor$
 ^src/\.cargo$
 ^README\.Rmd$
+^cran-comments\.md$
 ^\.DS_Store$

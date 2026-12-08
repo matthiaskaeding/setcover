@@ -1,0 +1,38 @@
+Authors of the setcovering R package:
+  Matthias Kaeding <kaedingmatthias@gmail.com>
+
+Vendored Rust crate dependencies (in src/rust/vendor.tar.xz):
+
+- ahash 0.8.16 (MIT OR Apache-2.0): Tom Kaitchuck <Tom.Kaitchuck@gmail.com>
+- bitvec 1.1.1 (MIT): see crate repository
+- bumpalo 3.20.4 (MIT OR Apache-2.0): Nick Fitzgerald <fitzgen@gmail.com>
+- cfg-if 1.0.5 (MIT OR Apache-2.0): Alex Crichton <alex@alexcrichton.com>
+- extendr-api 0.8.2 (MIT): andy-thomason <andy@andythomason.com>, Thomas Down, Mossa Merhi Reimert <mossa@sund.ku.dk>, Josiah Parry <josiah.parry@gmail.com>, Claus O. Wilke <wilke@austin.utexas.edu>, Hiroaki Yutani, Ilia A. Kosenkov <ilia.kosenkov@outlook.com>, Michael Milton <michael.r.milton@gmail.com>
+- extendr-ffi 0.8.2 (MIT): andy-thomason <andy@andythomason.com>, Thomas Down, Mossa Merhi Reimert <mossa@sund.ku.dk>, Josiah Parry <josiah.parry@gmail.com>, Claus O. Wilke <wilke@austin.utexas.edu>, Hiroaki Yutani, Ilia A. Kosenkov <ilia.kosenkov@outlook.com>, Michael Milton <michael.r.milton@gmail.com>
+- extendr-macros 0.8.2 (MIT): andy-thomason <andy@andythomason.com>, Thomas Down, Mossa Merhi Reimert <mossa@sund.ku.dk>, Josiah Parry <josiah.parry@gmail.com>, Claus O. Wilke <wilke@austin.utexas.edu>, Hiroaki Yutani, Ilia A. Kosenkov <ilia.kosenkov@outlook.com>, Michael Milton <michael.r.milton@gmail.com>
+- funty 2.0.0 (MIT): myrrlyn <self@myrrlyn.dev>
+- getrandom 0.4.4 (MIT OR Apache-2.0): The Rand Project Developers
+- js-sys 0.3.107 (MIT OR Apache-2.0): The wasm-bindgen Developers
+- libc 0.2.191 (MIT OR Apache-2.0): see crate repository
+- once_cell 1.21.4 (MIT OR Apache-2.0): Aleksey Kladov <aleksey.kladov@gmail.com>
+- paste 1.0.15 (MIT OR Apache-2.0): David Tolnay <dtolnay@gmail.com>
+- proc-macro2 1.0.107 (MIT OR Apache-2.0): David Tolnay <dtolnay@gmail.com>, Alex Crichton <alex@alexcrichton.com>
+- quote 1.0.47 (MIT OR Apache-2.0): David Tolnay <dtolnay@gmail.com>
+- r-efi 7.2.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later): see crate repository
+- radium 0.7.0 (MIT): Nika Layzell <nika@thelayzells.com>, myrrlyn <self@myrrlyn.dev>
+- rustversion 1.0.23 (MIT OR Apache-2.0): David Tolnay <dtolnay@gmail.com>
+- serde 1.0.229 (MIT OR Apache-2.0): Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+- serde_core 1.0.229 (MIT OR Apache-2.0): Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+- serde_derive 1.0.229 (MIT OR Apache-2.0): Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
+- syn 2.0.119 (MIT OR Apache-2.0): David Tolnay <dtolnay@gmail.com>
+- syn 3.0.10 (MIT OR Apache-2.0): David Tolnay <dtolnay@gmail.com>
+- tap 1.0.1 (MIT): Elliott Linder <elliott.darfink@gmail.com>, myrrlyn <self@myrrlyn.dev>
+- unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0): David Tolnay <dtolnay@gmail.com>
+- version_check 0.9.5 (MIT/Apache-2.0): Sergio Benitez <sb@sergio.bz>
+- wasm-bindgen 0.2.130 (MIT OR Apache-2.0): The wasm-bindgen Developers
+- wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0): The wasm-bindgen Developers
+- wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0): The wasm-bindgen Developers
+- wasm-bindgen-shared 0.2.130 (MIT OR Apache-2.0): The wasm-bindgen Developers
+- wyz 0.5.1 (MIT): myrrlyn <self@myrrlyn.dev>
+- zerocopy 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT): see crate repository
+- zerocopy-derive 0.8.66 (BSD-2-Clause OR Apache-2.0 OR MIT): see crate repository

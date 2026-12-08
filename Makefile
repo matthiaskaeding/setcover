@@ -1,4 +1,4 @@
-.PHONY: venv ctest reqs pytest rtest rcheck parity test pyinstall pyinstall-rel rsyn pydebug clean pylint \
+.PHONY: venv ctest reqs pytest rtest rcheck rcran parity test pyinstall pyinstall-rel rsyn pydebug clean pylint \
 	prep-bench bench bench_alot pytime rtime time help
 
 # Defaults for benchmark parameters (override on command line)
@@ -42,6 +42,9 @@ rtest:
 
 rcheck:
 	bash scripts/check_r_setcover.sh
+
+rcran:
+	bash scripts/check_r_setcover.sh --out dist
 
 parity:
 	cd py-setcover && uv run --reinstall-package setcovering pytest -v ../tests/test_cross_backend_parity.py

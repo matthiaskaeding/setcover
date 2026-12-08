@@ -7,11 +7,12 @@ Authors@R: person(
     email = "kaedingmatthias@gmail.com",
     role = c("aut", "cre")
   )
-Description: High-performance greedy set cover solver backed by the Rust
-    'setcover-core' crate. Accepts long-form data frames/data.tables or named
-    lists and returns chosen sets in greedy selection order with marginal
-    coverage gains, or an expanded element-to-set partition.
+Description: High-performance greedy set cover solver backed by the 'Rust'
+    'setcover-core' crate. Accepts long-form data frames/'data.table' objects
+    or named lists and returns chosen sets in greedy selection order with
+    marginal coverage gains, or an expanded element-to-set partition.
 License: MIT + file LICENSE
+Copyright: file inst/AUTHORS
 Encoding: UTF-8
 Imports:
     data.table
@@ -20,7 +21,7 @@ Suggests:
     testthat (>= 3.1.0)
 Config/testthat/edition: 3
 NeedsCompilation: yes
-SystemRequirements: Cargo (Rust's package manager), rustc
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.70)
 URL: https://github.com/matthiaskaeding/setcover
 BugReports: https://github.com/matthiaskaeding/setcover/issues
 RoxygenNote: 7.3.3

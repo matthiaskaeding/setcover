@@ -2,14 +2,26 @@ TARGET_DIR = ./rust/target
 LIBDIR = $(TARGET_DIR)/release
 STATLIB = $(LIBDIR)/libsetcovering.a
 PKG_LIBS = -L$(LIBDIR) -lsetcovering
+CARGOTMP = $(CURDIR)/.cargo
 
 all: $(SHLIB)
+	@if [ -f ./rust/vendor.tar.xz ]; then \
+		rm -Rf $(TARGET_DIR) $(CARGOTMP) ./rust/vendor; \
+	fi
 
 $(SHLIB): $(STATLIB)
 
 $(STATLIB):
 	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
-		cargo build --lib --release --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR)
+	if [ -f ./rust/vendor.tar.xz ]; then \
+		mkdir -p $(CARGOTMP) && \
+		rm -Rf ./rust/vendor && \
+		tar xf ./rust/vendor.tar.xz -C ./rust && \
+		cp ./rust/vendor-config.toml $(CARGOTMP)/config.toml && \
+		CARGO_HOME="$(CARGOTMP)" cargo build --lib --release --offline -j 2 --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR); \
+	else \
+		cargo build --lib --release --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR); \
+	fi
 
 clean:
-	rm -Rf $(SHLIB) $(STATLIB) $(OBJECTS) $(TARGET_DIR)
+	rm -Rf $(SHLIB) $(STATLIB) $(OBJECTS) $(TARGET_DIR) $(CARGOTMP) ./rust/vendor

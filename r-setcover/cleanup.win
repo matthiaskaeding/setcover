@@ -1,0 +1,2 @@
+#!/bin/sh
+rm -Rf src/rust/target src/rust/vendor src/.cargo

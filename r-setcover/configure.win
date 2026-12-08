@@ -1,0 +1,19 @@
+#!/bin/sh
+
+PATH="${PATH}:${USERPROFILE}/.cargo/bin:${HOME}/.cargo/bin"
+export PATH
+
+if ! command -v rustc >/dev/null 2>&1; then
+  echo "ERROR: rustc was not found on PATH." >&2
+  echo "Install Rust (>= 1.70) from https://rustup.rs/ and ensure it is on PATH." >&2
+  exit 1
+fi
+
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "ERROR: cargo was not found on PATH." >&2
+  echo "Install Rust (>= 1.70) from https://rustup.rs/ and ensure it is on PATH." >&2
+  exit 1
+fi
+
+echo "Found $(rustc --version)"
+echo "Found $(cargo --version)"
