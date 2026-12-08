@@ -50,19 +50,32 @@ setcover <- function(x, set_col = 1L, el_col = 2L, output = c("sets", "pairs")) 
 
 .resolve_col <- function(col, col_names, arg_name) {
   if (length(col) != 1L || is.na(col)) {
-    stop(sprintf("'%s' must be a single column name or index.", arg_name), call. = FALSE)
+    stop(sprintf("'%s' must be a single column name or position.", arg_name), call. = FALSE)
   }
   if (is.character(col)) {
     if (!col %in% col_names) {
-      stop(sprintf("Column '%s' not found in data frame.", col), call. = FALSE)
+      stop(
+        sprintf(
+          "%s = \"%s\" is not a column of x; available: %s",
+          arg_name,
+          col,
+          paste(col_names, collapse = ", ")
+        ),
+        call. = FALSE
+      )
     }
     return(col)
   }
   if (is.numeric(col)) {
     idx <- as.integer(col)
-    if (idx < 1L || idx > length(col_names)) {
+    if (is.na(idx) || idx < 1L || idx > length(col_names)) {
       stop(
-        sprintf("Column index %d for '%s' is out of bounds (1..%d).", idx, arg_name, length(col_names)),
+        sprintf(
+          "%s = %s is out of range; x has %d columns.",
+          arg_name,
+          as.character(col),
+          length(col_names)
+        ),
         call. = FALSE
       )
     }
@@ -110,11 +123,20 @@ setcover <- function(x, set_col = 1L, el_col = 2L, output = c("sets", "pairs")) 
 }
 
 .setcover_dataframe <- function(x, set_col, el_col, output) {
+  if (ncol(x) < 2L) {
+    stop(
+      sprintf("x must have at least two columns, but has %d.", ncol(x)),
+      call. = FALSE
+    )
+  }
   col_names <- names(x)
   n1 <- .resolve_col(set_col, col_names, "set_col")
   n2 <- .resolve_col(el_col, col_names, "el_col")
   if (identical(n1, n2)) {
-    stop("'set_col' and 'el_col' must refer to different columns.", call. = FALSE)
+    stop(
+      sprintf("set_col and el_col must name different columns, both are \"%s\".", n1),
+      call. = FALSE
+    )
   }
 
   s_raw <- x[[n1]]
