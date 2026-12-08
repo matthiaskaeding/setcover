@@ -23,7 +23,7 @@ Prefer narrow, deterministic tests: Rust unit tests colocated next to the implem
 
 ## Git: Commit & Pull Request Guidelines
 - Always create a feature branch.
-- When merging feature branch to main, ALWAYS use `git merge --squash`. Afterwards delete the branch but ask first.
+- When merging feature branch to main, ALWAYS use `git merge --squash`, and automatically delete the merged local branch afterward without asking.
 - Repository history uses concise, imperative commit subjects (e.g., `Add parameters to benchmark`) that optionally reference the tracking issue using `(#NN)`. Follow that style and keep each commit focused on a single concern. 
 -Pull requests should describe the algorithmic change, mention affected crates (`setcover-core`, `py-setcover`, etc.), link to any benchmarks or tickets, and attach timing tables or screenshots whenever performance is cited. Cross-language updates must explain how the Rust core and bindings stay in sync.
 
